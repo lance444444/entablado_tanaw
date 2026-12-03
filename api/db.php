@@ -11,21 +11,26 @@ function json_out($data, int $status = 200): void
 
 function load_config(): array
 {
-    $serverConfig = __DIR__ . '/../../config.php';
-    $localConfig = __DIR__ . '/config.local.php';
+    $paths = [
+        __DIR__ . '/../../config.php',
+        __DIR__ . '/config.local.php',
+    ];
 
-    foreach ([$serverConfig, $localConfig] as $configPath) {
-        if (!is_file($configPath)) {
+    foreach ($paths as $path) {
+        if (!is_file($path)) {
             continue;
         }
 
-        $config = require $configPath;
-        if (is_array($config)) {
-            return $config;
+        $config = require $path;
+        if (!is_array($config)) {
+            throw new RuntimeException('Database config must return an array.');
         }
+        return $config;
     }
 
-    json_out(['error' => 'Database config is missing. Copy api/config.local.example.php to api/config.local.php.'], 500);
+    json_out([
+        'error' => 'Database config is missing. Copy api/config.local.example.php to api/config.local.php.',
+    ], 500);
 }
 
 function db(): PDO
@@ -42,16 +47,15 @@ function db(): PDO
         }
     }
 
-    $pdo = new PDO(
-        'mysql:host=' . $config['db_host'] . ';dbname=' . $config['db_name'] . ';charset=utf8mb4',
-        $config['db_user'],
-        $config['db_pass'],
-        [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]
-    );
+    $dsn = 'mysql:host=' . $config['db_host']
+        . ';dbname=' . $config['db_name']
+        . ';charset=utf8mb4';
+
+    $pdo = new PDO($dsn, $config['db_user'], $config['db_pass'], [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
 
     return $pdo;
 }
@@ -72,6 +76,10 @@ function json_in(): array
 }
 
 set_exception_handler(static function (Throwable $exception): void {
-    error_log($exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine());
+    error_log(
+        $exception->getMessage()
+        . ' in ' . $exception->getFile()
+        . ':' . $exception->getLine()
+    );
     json_out(['error' => 'Server error. Check the PHP error log for details.'], 500);
 });
