@@ -239,7 +239,7 @@ function Login({ onLogin }) {
         <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {err && <p className="error">{err}</p>}
         <button className="btn">Log in</button>
-        <p className="login-note">Email:Admin@entabdotanaw.test Pass:password123</p>
+        <p className="login-note">Email:Admin@entabladotanaw.test Pass:password123</p>
         <p className="login-note">Emai:maria@entabladotanaw.test Pass:password123</p>
       </form>
     </main>)
